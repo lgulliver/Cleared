@@ -211,7 +211,7 @@ function Progress.TrackerView(run)
 
 	local units = Progress.Units(run.map)
 	local unit, latest = nil, -math.huge
-	if ns.SeparateWings[run.map] then
+	if ns.SeparateWings[run.map] and run.lastEntered then -- runs saved by 0.2.0 use the latest kill
 		for _, u in ipairs(units) do
 			if u.name == run.wing then
 				unit = u

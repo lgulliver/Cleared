@@ -380,6 +380,13 @@ return {
 		t.eq(P.OnEncounterEnd(run, 447, 1, 400).elapsed, 400, "elapsed kept")
 	end,
 
+	separate_wings_old_saved_run = function(ns, t)
+		local P = ns.Progress
+		local run = P.New(189, 0)
+		run.killed[446] = 100 -- saved by 0.2.0: no wing or entry time
+		t.eq(P.TrackerView(run).title, "Scarlet Monastery: Library", "falls back to the latest kill")
+	end,
+
 	connected_wings_ignore_enter = function(ns, t)
 		local P = ns.Progress
 		local run = P.New(429, 0)
