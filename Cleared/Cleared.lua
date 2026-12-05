@@ -64,7 +64,7 @@ local function Leave()
 	end
 end
 
-local function UpdateZone()
+local function UpdateZone(isReload)
 	local _, instanceType, _, _, _, _, _, mapID = GetInstanceInfo()
 	local dungeon = (instanceType == "party" or instanceType == "raid") and ns.Dungeons[mapID]
 	if active and active.map == mapID then
@@ -84,6 +84,9 @@ local function UpdateZone()
 		db.runs[mapID] = Progress.New(mapID, now)
 	end
 	active = { map = mapID, run = db.runs[mapID] }
+	if not isReload then
+		Progress.Enter(active.run, now)
+	end
 	Touch()
 	ticker = C_Timer.NewTicker(TOUCH_INTERVAL, Touch)
 	RefreshTracker()
@@ -192,7 +195,10 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	if not db then
 		return
 	end
-	if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+	if event == "PLAYER_ENTERING_WORLD" then
+		local _, isReload = ...
+		UpdateZone(isReload)
+	elseif event == "ZONE_CHANGED_NEW_AREA" then
 		UpdateZone()
 	elseif event == "PLAYER_LEAVING_WORLD" then
 		Touch() -- /reload, logout and loading screens

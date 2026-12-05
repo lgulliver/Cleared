@@ -350,6 +350,44 @@ return {
 		t.eq(ns.Progress.TrackerView(run).title, "Scarlet Monastery: Cathedral", "follows latest kill")
 	end,
 
+	-- Scarlet Monastery wings are separate instances on one map, so entering the next wing shows the
+	-- overview rather than the wing just cleared, and its banner time starts at that entry.
+	separate_wings_enter_shows_overview = function(ns, t)
+		local P = ns.Progress
+		local run = P.New(189, 0)
+		P.Enter(run, 0)
+		P.OnEncounterEnd(run, 444, 1, 100)
+		P.OnEncounterEnd(run, 2779, 1, 200)
+		t.eq(P.TrackerView(run).title, "Scarlet Monastery: Graveyard", "graveyard while inside")
+		P.Enter(run, 600)
+		local v = P.TrackerView(run)
+		t.ok(v.wings, "overview after entering the next wing")
+		t.eq(v.wings[1].completed, true, "graveyard still shown as cleared")
+		P.OnEncounterEnd(run, 446, 1, 700)
+		t.eq(P.TrackerView(run).title, "Scarlet Monastery: Library", "library after its first kill")
+		local r = P.OnEncounterEnd(run, 447, 1, 900)
+		t.eq(r.completed, true, "library completes")
+		t.eq(r.elapsed, 300, "elapsed from entering the library")
+	end,
+
+	separate_wings_survive_reload = function(ns, t)
+		local P = ns.Progress
+		local run = P.New(189, 0)
+		P.Enter(run, 0)
+		P.OnEncounterEnd(run, 446, 1, 100)
+		run = roundtrip(run)
+		t.eq(P.TrackerView(run).title, "Scarlet Monastery: Library", "wing kept without a new entry")
+		t.eq(P.OnEncounterEnd(run, 447, 1, 400).elapsed, 400, "elapsed kept")
+	end,
+
+	connected_wings_ignore_enter = function(ns, t)
+		local P = ns.Progress
+		local run = P.New(429, 0)
+		P.OnEncounterEnd(run, 343, 1, 100)
+		P.Enter(run, 200)
+		t.eq(P.TrackerView(run).title, "Dire Maul: East", "run-back keeps the wing")
+	end,
+
 	tracker_winged_bonus_only = function(ns, t)
 		local run = ns.Progress.New(329, 0)
 		ns.Progress.OnEncounterEnd(run, 2799, 1, 10)

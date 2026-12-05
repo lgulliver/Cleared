@@ -91,6 +91,12 @@ for _, group in ipairs(ns.OneOf) do
 	end
 end
 
+for mapID in pairs(ns.SeparateWings) do
+	if not ns.Wings[mapID] then
+		problem("separate-wings map %d has no wings", mapID)
+	end
+end
+
 for mapID in pairs(ns.Disabled) do
 	if not ns.Dungeons[mapID] then
 		problem("disabled map %d is not a dungeon in Data.lua", mapID)
