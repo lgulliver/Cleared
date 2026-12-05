@@ -103,6 +103,14 @@ function Progress.New(mapID, now)
 	return { map = mapID, entered = now, killed = {}, done = {} }
 end
 
+-- Called on entering the map (not on a /reload). On a map of separate wing instances the next kill
+-- may be in another wing, so the boss list drops back to the overview and wing times start here.
+function Progress.Enter(run, now)
+	if ns.SeparateWings[run.map] then
+		run.wing, run.lastEntered = nil, now
+	end
+end
+
 -- Marks the run as still in use, for the resume window.
 function Progress.Touch(run, now)
 	run.lastSeen = now
@@ -127,7 +135,7 @@ function Progress.OnEncounterEnd(run, encID, success, now)
 		if now - run.killed[encID] <= REPEAT_GAP then
 			return nil
 		end
-		run.killed, run.done, run.entered = {}, {}, now
+		run.killed, run.done, run.entered, run.started = {}, {}, now, nil
 		restarted = true
 	end
 	run.killed[encID] = now
@@ -139,10 +147,16 @@ function Progress.OnEncounterEnd(run, encID, success, now)
 	end
 
 	local done, total = countKilled(run, unit), #unit.encounters
+	if ns.SeparateWings[run.map] then
+		run.wing = unit.name
+		run.started = run.started or {}
+		run.started[unit.name] = run.started[unit.name] or run.lastEntered
+	end
 	local completed = done == total and not run.done[unit.name]
 	if completed then
 		run.done[unit.name] = true
 	end
+	local started = run.started and run.started[unit.name] or run.entered
 	return {
 		name = enc.name,
 		optional = false,
@@ -150,7 +164,7 @@ function Progress.OnEncounterEnd(run, encID, success, now)
 		done = done,
 		total = total,
 		completed = completed,
-		elapsed = completed and (now - run.entered) or nil,
+		elapsed = completed and (now - started) or nil,
 		restarted = restarted,
 	}
 end
@@ -182,7 +196,8 @@ local function bossRows(run, list)
 end
 
 -- What the boss list shows. On a winged map with no counted kill yet it's an overview of the wings;
--- otherwise it's the dungeon, or the wing of the most recent counted kill, boss by boss.
+-- otherwise it's the dungeon, or the wing of the most recent counted kill, boss by boss. On a map of
+-- separate wing instances, a kill only picks the wing until the map is next entered.
 -- Optional bosses on the map are always listed separately as bonus rows.
 function Progress.TrackerView(run)
 	local dungeon = ns.Dungeons[run.map]
@@ -196,7 +211,13 @@ function Progress.TrackerView(run)
 
 	local units = Progress.Units(run.map)
 	local unit, latest = nil, -math.huge
-	if ns.Wings[run.map] then
+	if ns.SeparateWings[run.map] and run.lastEntered then -- runs saved by 0.2.0 use the latest kill
+		for _, u in ipairs(units) do
+			if u.name == run.wing then
+				unit = u
+			end
+		end
+	elseif ns.Wings[run.map] then
 		for _, u in ipairs(units) do
 			for _, slot in ipairs(u.encounters) do
 				local id = slotKill(run, slot)

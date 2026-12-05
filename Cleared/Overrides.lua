@@ -102,6 +102,12 @@ ns.Wings = {
 	},
 }
 
+-- Winged maps whose wings are separate instances with their own entrances, all on one map ID.
+-- Entering one shows the wing overview until a boss there dies, instead of the last wing cleared.
+ns.SeparateWings = {
+	[189] = true, -- Scarlet Monastery
+}
+
 -- Encounters where only one of several bosses can be fought per run. Each group counts as one boss,
 -- killed when any member dies, and sits where its first member is in the dungeon's order.
 ns.OneOf = {
