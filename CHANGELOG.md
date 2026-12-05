@@ -2,7 +2,7 @@
 
 All notable changes to Cleared!. Format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.2.1] - 2026-12-05
 
 ### Fixed
 - Scarlet Monastery: entering another wing no longer shows the wing you just cleared. The boss list shows the wing overview until a boss in the new wing dies, and the wing's banner time starts when you entered it.
